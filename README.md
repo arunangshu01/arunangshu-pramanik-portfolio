@@ -116,6 +116,7 @@ All paths below are prefixed with `/arunangshu_pramanik/portfolio/v1`.
 | GET | `/skills` | Categorized skills |
 | GET | `/experience` | Roles and responsibilities |
 | GET | `/projects` | Validated project cards, technologies, highlights, and preview settings |
+| GET | `/projects/{project_id}/health` | Allowlisted public app health check; `up` with approximate server-measured latency, otherwise `unknown` |
 | GET | `/awards_recognitions` | Awards |
 | GET | `/resume/view` | Inline resume PDF |
 | GET | `/resume/download` | Resume PDF attachment |
@@ -162,6 +163,8 @@ npm exec --yes --package=playwright@1.55.1 -- playwright screenshot \
   frontend/public/mahakal-preview.png
 ```
 
+Project cards wake their backend on first visibility, hover, or keyboard focus. The browser shares one background health request per project per page load (including remounts), never retries it, and ignores failures. Projects without an explicitly allowlisted backend have no health UI or requests. The portfolio backend proxies only the four fixed public health URLs in `backend/routers/projects.py`, does not follow redirects, times out after 15 seconds, collapses concurrent checks, and caches both successes and failures for 60 seconds per process. This avoids the apps' cross-origin response restrictions without changing their cloud configuration. A successful HTTP 200 with an `ok`/`healthy` status shows **Up** and approximate server-to-app latency; every other result shows **Unknown** with no latency. This is a one-shot observation, not continuous uptime monitoring, and timing may include a cold start. Requests can incur normal hosting costs.
+
 Project changes require a PR/deployment to update production. No extra cloud resource, secret, or paid preview service is needed. Project clicks and demo loads use the existing private event tracker.
 
 ### Public view counter
@@ -178,7 +181,7 @@ The footer displays **total views** and **viewing now (approx.)**. It refreshes 
 
 ### Ask-my-resume assistant, share links, and activity cards
 
-- The floating assistant widget (bottom-left) answers questions grounded only in `backend/information/*.json`. It is disabled until `GROQ_API_KEY` or `GEMINI_API_KEY` is configured; `GET /ask/status` reports availability and the widget hides itself when off. Questions are limited to 5/hour/IP and 60/hour globally, answers are capped at ~320 tokens, and identical questions are cached for an hour. To enable it in production, create a `portfolio-groq-api-key` secret, grant `portfolio-run` access, and add `GROQ_API_KEY=portfolio-groq-api-key:latest` to the deploy workflow's `--set-secrets` list.
+- The floating assistant widget (bottom-left) answers questions grounded only in `backend/information/*.json`, including every project's complete highlights and case study (problem, approach, decisions, challenges, and outcome). Missing details must be acknowledged rather than inferred; project data is loaded first within the bounded context budget. It is disabled until `GROQ_API_KEY` or `GEMINI_API_KEY` is configured; `GET /ask/status` reports availability and the widget hides itself when off. Questions are limited to 5/hour/IP and 60/hour globally, answers are capped at ~320 tokens, and identical questions are cached for an hour. To enable it in production, create a `portfolio-groq-api-key` secret, grant `portfolio-run` access, and add `GROQ_API_KEY=portfolio-groq-api-key:latest` to the deploy workflow's `--set-secrets` list.
 - `GET /share/{project_id}` returns a page carrying that project's Open Graph/Twitter tags (its own screenshot as `og:image`) and redirects human visitors to `/#projects`. The case-study overlay's link button copies it; sharing that URL on social platforms shows the project card.
 - `GET /resume/print` renders a print-friendly HTML resume from the same JSON data as the site, so it stays in sync with content edits. Reachable via the command palette's "Print resume" action.
 - The coding-activity cards under About call cached `GET /github_activity` (public profile + recent event counts) and `GET /leetcode_stats` (solved counts + ranking via LeetCode's public GraphQL). Each is cached server-side for `SOCIAL_CACHE_SECONDS` and hides entirely on failure - no false zeros.

@@ -50,6 +50,24 @@ describe("GET endpoints", () => {
   });
 });
 
+describe("project health", () => {
+  test.each([0, -1, null, "123"])("rejects invalid latency %s without a false up", async (response_ms) => {
+    fetch.mockResolvedValue(jsonResponse(200, { status: "up", response_ms }));
+    await expect(api.getProjectHealth("mahakal")).resolves.toEqual({ status: "unknown", response_ms: null });
+  });
+
+  test("deduplicates concurrent calls and caches failure for the page load", async () => {
+    fetch.mockRejectedValue(new Error("offline"));
+    const first = api.getProjectHealth("mahakal");
+    expect(api.getProjectHealth("mahakal")).toBe(first);
+    await first;
+    await api.getProjectHealth("mahakal");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await api.getProjectHealth("no-backend");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("sendContactEmail", () => {
   const form = { name: "Tony", email: "tony@stark.com", message: "Hello" };
 

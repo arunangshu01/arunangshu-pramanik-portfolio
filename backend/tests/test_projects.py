@@ -1,4 +1,7 @@
 import json
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import httpx
 import pytest
 from pydantic import ValidationError
 from model.base_models_projects import ProjectList
@@ -80,3 +83,53 @@ def test_invalid_project_data_returns_safe_error(client, api_base, tmp_path, mon
     assert response.status_code == 422
     assert response.json()["detail"]["error_message"] == "Project information is currently unavailable."
     assert str(path) not in response.text
+
+
+@pytest.mark.parametrize('status,body,expected', [
+    (200, {'status': 'ok'}, 'up'), (200, {'status': 'OK'}, 'up'),
+    (503, {'status': 'ok'}, 'unknown'), (302, {}, 'unknown'),
+    (200, {'status': 'error'}, 'unknown'), (200, [], 'unknown'),
+])
+def test_project_health_is_bounded_cached_and_honest(client, api_base, status, body, expected):
+    from routers import projects
+    upstream = MagicMock(status_code=status)
+    upstream.json.return_value = body
+    http = AsyncMock()
+    http.get.return_value = upstream
+    with patch.object(projects, '_health_cache', {}), patch.object(projects, '_health_locks', {}), \
+            patch.object(projects.httpx, 'AsyncClient') as factory:
+        factory.return_value.__aenter__.return_value = http
+        response = client.get(f'{api_base}/projects/mahakal/health')
+        data = response.json()
+        assert data['status'] == expected
+        assert (data['response_ms'] >= 1) if expected == 'up' else data['response_ms'] is None
+        assert response.headers['Cache-Control'] == 'no-store'
+        assert client.get(f'{api_base}/projects/mahakal/health').json() == data
+        http.get.assert_awaited_once_with(projects.HEALTH_URLS['mahakal'])
+        assert client.get(f'{api_base}/projects/arbitrary/health').status_code == 404
+        http.get.assert_awaited_once()
+
+
+def test_project_health_timeout_is_unknown(client, api_base):
+    from routers import projects
+    http = AsyncMock()
+    http.get.side_effect = httpx.ReadTimeout('timeout')
+    with patch.object(projects, '_health_cache', {}), patch.object(projects, '_health_locks', {}), \
+            patch.object(projects.httpx, 'AsyncClient') as factory:
+        factory.return_value.__aenter__.return_value = http
+        assert client.get(f'{api_base}/projects/doppel/health').json() == {
+            'status': 'unknown', 'response_ms': None}
+
+
+def test_assistant_keeps_every_project_case_study_in_context():
+    from source import ask_assistant as assistant
+    context = assistant._load_context()
+    with open(projects_source.projects_file) as handle:
+        projects = json.load(handle)
+    for entry in projects:
+        assert entry['id'] in context
+        assert json.dumps(entry['case_study'], separators=(',', ':')) in context
+        assert json.dumps(entry['highlights'], separators=(',', ':')) in context
+    assert '[personal_info.json]' in context
+    assert '[awards_recognitions.json]' in context
+    assert 'Do not use outside knowledge' in context

@@ -76,6 +76,24 @@ export const getSkills = () => get("/skills");
 export const getExperience = () => get("/experience");
 export const getAwards = () => get("/awards_recognitions");
 export const getProjects = () => get("/projects");
+export const HEALTH_PROJECT_IDS = new Set(["mahakal", "doppel", "flowbench", "ask-the-multiverse"]);
+const projectHealthRequests = new Map();
+export function getProjectHealth(id) {
+  if (!HEALTH_PROJECT_IDS.has(id)) return Promise.resolve({ status: "unknown", response_ms: null });
+  if (!projectHealthRequests.has(id)) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    const request = fetch(`${API_BASE}/projects/${id}/health`, {
+      signal: controller.signal, cache: "no-store",
+    }).then((res) => res.ok ? res.json() : null)
+      .then((data) => data?.status === "up" && Number.isFinite(data.response_ms) && data.response_ms > 0
+        ? data : { status: "unknown", response_ms: null })
+      .catch(() => ({ status: "unknown", response_ms: null }))
+      .finally(() => clearTimeout(timer));
+    projectHealthRequests.set(id, request);
+  }
+  return projectHealthRequests.get(id);
+}
 export const getGithubActivity = () => get("/github_activity");
 export const getGithubFeed = () => get("/github_feed");
 export const getNowStatus = () => get("/status");
