@@ -12,7 +12,7 @@ test("returns data on success", async () => {
 });
 
 test("retries cold-start failures (503, network) and then succeeds", async () => {
-  const fetcher = jest
+  const fetcher = vi
     .fn()
     .mockRejectedValueOnce(httpError(503))
     .mockRejectedValueOnce(new TypeError("Failed to fetch"))
@@ -23,7 +23,7 @@ test("retries cold-start failures (503, network) and then succeeds", async () =>
 });
 
 test("does not retry real errors like 404/422", async () => {
-  const fetcher = jest.fn().mockRejectedValue(httpError(422));
+  const fetcher = vi.fn().mockRejectedValue(httpError(422));
   const { result } = renderHook(() => useApi(fetcher, fast));
   await waitFor(() => expect(result.current.error).toBeTruthy());
   expect(fetcher).toHaveBeenCalledTimes(1);
@@ -31,7 +31,7 @@ test("does not retry real errors like 404/422", async () => {
 });
 
 test("gives up after the configured retries", async () => {
-  const fetcher = jest.fn().mockRejectedValue(httpError(502));
+  const fetcher = vi.fn().mockRejectedValue(httpError(502));
   const { result } = renderHook(() => useApi(fetcher, fast));
   await waitFor(() => expect(result.current.error).toBeTruthy());
   expect(fetcher).toHaveBeenCalledTimes(4);

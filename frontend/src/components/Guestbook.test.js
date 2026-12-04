@@ -1,15 +1,15 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Guestbook from "./Guestbook";
 
-jest.mock("../api", () => ({
-  ...jest.requireActual("../api"),
-  getGuestbook: jest.fn(),
-  signGuestbook: jest.fn(),
+vi.mock("../api", async (importOriginal) => ({
+  ...await importOriginal(),
+  getGuestbook: vi.fn(),
+  signGuestbook: vi.fn(),
 }));
 
-const api = require("../api");
+import * as api from "../api";
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 const OLD = { id: "a1", name: "Grace", message: "Hello!", created_at: "2026-11-14T10:00:00Z" };
 

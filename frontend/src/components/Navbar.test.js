@@ -6,7 +6,7 @@ const LABELS = [...SECTIONS.map((s) => s.short ?? s.label), "Resume"];
 const BREAKPOINT_DISPLAY = /(^|\s)(hidden|(sm|md|lg|xl|2xl|min-\[\d+px\]):(hidden|flex|block|inline|inline-flex))(\s|$)/;
 
 const renderNav = (name = "Arunangshu Pramanik") =>
-  render(<Navbar name={name} light={false} onToggleTheme={jest.fn()} />);
+  render(<Navbar name={name} light={false} onToggleTheme={vi.fn()} />);
 
 test("one link row lists every section plus the resume, in page order", () => {
   renderNav();
@@ -38,7 +38,7 @@ test("the name is always shown next to the logo", () => {
 });
 
 test("API Playground shortcut, palette, and theme buttons are in the top bar", () => {
-  const listener = jest.fn();
+  const listener = vi.fn();
   window.addEventListener("open-palette", listener);
   renderNav();
   expect(screen.getByRole("link", { name: "API Playground" })).toHaveAttribute("href", "#api");

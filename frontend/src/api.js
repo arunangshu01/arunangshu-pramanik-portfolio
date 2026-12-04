@@ -1,7 +1,7 @@
 // In dev, requests go through src/setupProxy.js (target from API_PROXY_TARGET),
-// avoiding CORS. In prod set REACT_APP_API_BASE.
+// avoiding CORS. In prod set VITE_API_BASE.
 export const API_BASE =
-  process.env.REACT_APP_API_BASE ??
+  import.meta.env.VITE_API_BASE ??
   "/arunangshu_pramanik/portfolio/v1";
 
 // Absolute API origin + prefix, for display (e.g. "copy as curl").
@@ -76,6 +76,24 @@ export const getSkills = () => get("/skills");
 export const getExperience = () => get("/experience");
 export const getAwards = () => get("/awards_recognitions");
 export const getProjects = () => get("/projects");
+export const HEALTH_PROJECT_IDS = new Set(["mahakal", "doppel", "flowbench", "ask-the-multiverse"]);
+const projectHealthRequests = new Map();
+export function getProjectHealth(id) {
+  if (!HEALTH_PROJECT_IDS.has(id)) return Promise.resolve({ status: "unknown", response_ms: null });
+  if (!projectHealthRequests.has(id)) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    const request = fetch(`${API_BASE}/projects/${id}/health`, {
+      signal: controller.signal, cache: "no-store",
+    }).then((res) => res.ok ? res.json() : null)
+      .then((data) => data?.status === "up" && Number.isFinite(data.response_ms) && data.response_ms > 0
+        ? data : { status: "unknown", response_ms: null })
+      .catch(() => ({ status: "unknown", response_ms: null }))
+      .finally(() => clearTimeout(timer));
+    projectHealthRequests.set(id, request);
+  }
+  return projectHealthRequests.get(id);
+}
 export const getGithubActivity = () => get("/github_activity");
 export const getGithubFeed = () => get("/github_feed");
 export const getNowStatus = () => get("/status");
@@ -192,10 +210,10 @@ export async function sendContactEmail({ name, email, message }) {
 // POST /analytics/track takes JSON (unlike /send_email). Fire-and-forget: never
 // blocks or breaks the UI. Resume and contact events are tracked server-side.
 // On in production builds and off in dev by default, so local work doesn't pollute
-// the numbers. REACT_APP_ENABLE_ANALYTICS=true/false overrides either way.
-export const ANALYTICS_ENABLED = process.env.REACT_APP_ENABLE_ANALYTICS
-  ? process.env.REACT_APP_ENABLE_ANALYTICS === "true"
-  : process.env.NODE_ENV === "production";
+// the numbers. VITE_ENABLE_ANALYTICS=true/false overrides either way.
+export const ANALYTICS_ENABLED = import.meta.env.VITE_ENABLE_ANALYTICS
+  ? import.meta.env.VITE_ENABLE_ANALYTICS === "true"
+  : import.meta.env.PROD;
 const trackedOnce = new Set();
 
 export function trackEvent(event, metadata) {

@@ -5,8 +5,7 @@
 const http = require("http");
 const https = require("https");
 
-module.exports = function (app) {
-  const target = process.env.API_PROXY_TARGET;
+module.exports = function (app, target = process.env.API_PROXY_TARGET) {
   if (!target) {
     console.warn("API_PROXY_TARGET is not set - API requests will not be proxied.");
     return;

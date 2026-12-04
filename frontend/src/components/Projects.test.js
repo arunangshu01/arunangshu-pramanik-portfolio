@@ -1,5 +1,17 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import Projects from "./Projects";
+
+let intersect;
+beforeEach(() => {
+  global.fetch = vi.fn().mockResolvedValue({ ok: false });
+  window.IntersectionObserver = vi.fn(function (callback) {
+    return {
+      observe: vi.fn((element) => { if (element.tagName === "ARTICLE") intersect = callback; }),
+      unobserve: vi.fn(), disconnect: vi.fn(),
+    };
+  });
+});
+afterEach(() => { delete window.IntersectionObserver; });
 
 const project = {
   id: "mahakal", name: "M.A.H.A.K.A.L.", description: "A voice AI assistant.",
@@ -8,6 +20,38 @@ const project = {
   image: "/mahakal-preview.png", status: "live", featured: true, preview_enabled: true,
 };
 const renderProject = (changes = {}) => render(<Projects state={{ data: [{ ...project, ...changes }], loading: false }} />);
+
+test("wakes once on visibility, hover and focus, even after remount", async () => {
+  global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: "up", response_ms: 123 }) });
+  const view = renderProject({ id: "flowbench" });
+  expect(global.fetch).not.toHaveBeenCalled();
+  await act(async () => { intersect([{ isIntersecting: true }]); });
+  fireEvent.mouseEnter(screen.getByRole("article"));
+  await act(async () => { fireEvent.focus(screen.getByRole("article")); });
+  expect(screen.getByText("Up · ~123 ms")).toBeInTheDocument();
+  view.unmount();
+  renderProject({ id: "flowbench" });
+  await act(async () => { intersect([{ isIntersecting: true }]); });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+test("failed health stays unknown without a latency or retries", async () => {
+  global.fetch = vi.fn().mockRejectedValue(new Error("offline"));
+  renderProject({ id: "doppel" });
+  await act(async () => { fireEvent.mouseEnter(screen.getByRole("article")); });
+  expect(screen.getByText("Unknown")).toBeInTheDocument();
+  await act(async () => { intersect([{ isIntersecting: true }]); });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(/0 ms|Down/i)).not.toBeInTheDocument();
+});
+
+test("projects without a backend do not check health", () => {
+  global.fetch = vi.fn();
+  renderProject({ id: "static-site" });
+  fireEvent.mouseEnter(screen.getByRole("article"));
+  expect(global.fetch).not.toHaveBeenCalled();
+  expect(screen.queryByText("Live app status")).not.toBeInTheDocument();
+});
 
 test("renders project content, screenshot and safe external links", () => {
   renderProject();
@@ -29,7 +73,7 @@ test("loads a sandboxed demo only on request and unloads on close", () => {
   expect(document.querySelector("iframe")).toBeNull();
 });
 
-test("opens and closes the case study overlay", () => {
+test("opens and closes the case study overlay", async () => {
   renderProject({
     case_study: {
       problem: "The problem.", approach: ["Step one."],
@@ -42,11 +86,11 @@ test("opens and closes the case study overlay", () => {
   expect(dialog).toBeInTheDocument();
   expect(screen.getByText("The problem.")).toBeInTheDocument();
   expect(screen.getByText("Because Y.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Close case study" }));
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Close case study" })); });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("case study manages focus, scroll lock and Escape", () => {
+test("case study manages focus, scroll lock and Escape", async () => {
   renderProject({ duration: "October 2026 - Present", case_study: { problem: "P.", approach: ["A."] } });
   expect(screen.getByText("October 2026 - Present")).toBeInTheDocument();
   const trigger = screen.getByRole("button", { name: /Read case study/ });
@@ -59,7 +103,7 @@ test("case study manages focus, scroll lock and Escape", () => {
   links[links.length - 1].focus();
   fireEvent.keyDown(document, { key: "Tab" });
   expect(close).toHaveFocus();
-  fireEvent.keyDown(document, { key: "Escape" });
+  await act(async () => { fireEvent.keyDown(document, { key: "Escape" }); });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(document.body.style.overflow).toBe("");
   expect(trigger).toHaveFocus();

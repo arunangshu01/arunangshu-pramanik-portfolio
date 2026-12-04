@@ -7,11 +7,33 @@ const jsonResponse = (status, body) => ({
 });
 
 let api;
-beforeEach(() => {
-  jest.resetModules();
-  delete process.env.REACT_APP_ENABLE_ANALYTICS;
-  global.fetch = jest.fn();
-  api = require("./api");
+beforeEach(async () => {
+  vi.resetModules();
+  vi.unstubAllEnvs();
+  global.fetch = vi.fn();
+  api = await import("./api");
+});
+
+describe("Vite environment", () => {
+  test("uses the configured public API base", async () => {
+    vi.stubEnv("VITE_API_BASE", "/custom/api");
+    vi.resetModules();
+    api = await import("./api");
+    fetch.mockResolvedValue(jsonResponse(200, {}));
+    await api.getProjects();
+    expect(fetch).toHaveBeenCalledWith("/custom/api/projects");
+  });
+
+  test("enables analytics in production unless explicitly disabled", async () => {
+    vi.stubEnv("PROD", true);
+    vi.resetModules();
+    api = await import("./api");
+    expect(api.ANALYTICS_ENABLED).toBe(true);
+    vi.stubEnv("VITE_ENABLE_ANALYTICS", "false");
+    vi.resetModules();
+    api = await import("./api");
+    expect(api.ANALYTICS_ENABLED).toBe(false);
+  });
 });
 
 describe("GET endpoints", () => {
@@ -47,6 +69,24 @@ describe("GET endpoints", () => {
       message: "GET /skills failed: 503",
       status: 503,
     });
+  });
+});
+
+describe("project health", () => {
+  test.each([0, -1, null, "123"])("rejects invalid latency %s without a false up", async (response_ms) => {
+    fetch.mockResolvedValue(jsonResponse(200, { status: "up", response_ms }));
+    await expect(api.getProjectHealth("mahakal")).resolves.toEqual({ status: "unknown", response_ms: null });
+  });
+
+  test("deduplicates concurrent calls and caches failure for the page load", async () => {
+    fetch.mockRejectedValue(new Error("offline"));
+    const first = api.getProjectHealth("mahakal");
+    expect(api.getProjectHealth("mahakal")).toBe(first);
+    await first;
+    await api.getProjectHealth("mahakal");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await api.getProjectHealth("no-backend");
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -135,10 +175,10 @@ describe("analytics", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  test("sends a JSON event when enabled and dedupes trackOnce", () => {
-    process.env.REACT_APP_ENABLE_ANALYTICS = "true";
-    jest.resetModules();
-    api = require("./api");
+  test("sends a JSON event when enabled and dedupes trackOnce", async () => {
+    vi.stubEnv("VITE_ENABLE_ANALYTICS", "true");
+    vi.resetModules();
+    api = await import("./api");
     fetch.mockResolvedValue(jsonResponse(201, {}));
 
     api.trackEvent("social_click", { platform: "github" });
@@ -158,9 +198,9 @@ describe("analytics", () => {
   });
 
   test("never throws when the request fails", async () => {
-    process.env.REACT_APP_ENABLE_ANALYTICS = "true";
-    jest.resetModules();
-    api = require("./api");
+    vi.stubEnv("VITE_ENABLE_ANALYTICS", "true");
+    vi.resetModules();
+    api = await import("./api");
     fetch.mockRejectedValue(new TypeError("Failed to fetch"));
     expect(() => api.trackEvent("page_view")).not.toThrow();
     await Promise.resolve();

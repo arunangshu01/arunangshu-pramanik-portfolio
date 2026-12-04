@@ -11,7 +11,7 @@ const respond = (status, body) =>
   fetch.mockResolvedValue({ ok: status < 300, status, json: () => Promise.resolve(body) });
 
 beforeEach(() => {
-  global.fetch = jest.fn();
+  global.fetch = vi.fn();
 });
 
 test("submits, shows the success message and clears the form", async () => {

@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FiBookOpen, FiCode, FiExternalLink, FiGithub, FiPlay, FiX } from "react-icons/fi";
 import Section from "./Section";
 import CaseStudy from "./CaseStudy";
-import { trackEvent } from "../api";
+import { getProjectHealth, HEALTH_PROJECT_IDS, trackEvent } from "../api";
 
 function safeUrl(value) {
   try {
@@ -14,6 +14,27 @@ function safeUrl(value) {
 }
 
 function ProjectCard({ project }) {
+  const card = useRef(null);
+  const [health, setHealth] = useState(null);
+  const hasBackend = Boolean(project.live_url) && HEALTH_PROJECT_IDS.has(project.id);
+  const wake = useCallback(() => {
+    if (hasBackend) getProjectHealth(project.id).then(setHealth);
+  }, [hasBackend, project.id]);
+  useEffect(() => {
+    if (!hasBackend) return;
+    if (!window.IntersectionObserver) {
+      wake();
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        wake();
+        observer.disconnect();
+      }
+    });
+    observer.observe(card.current);
+    return () => observer.disconnect();
+  }, [hasBackend, wake]);
   const [showDemo, setShowDemo] = useState(false);
   const [showStudy, setShowStudy] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -38,7 +59,7 @@ function ProjectCard({ project }) {
   const click = (destination) => trackEvent("project_click", { project: project.id, destination });
 
   return (
-    <article className="glass-card overflow-hidden">
+    <article ref={card} onMouseEnter={wake} onFocus={wake} className="glass-card overflow-hidden">
       <div id={`preview-${project.id}`} className="border-b border-edge/60">
         <div className="flex items-center justify-between gap-3 bg-ink/50 px-4 py-3 font-mono text-xs text-slate-400">
           <span className="truncate">{live?.hostname || project.name}</span>
@@ -66,6 +87,11 @@ function ProjectCard({ project }) {
           <h3 className="font-display text-xl font-bold text-white sm:text-2xl">{project.name}</h3>
           {project.featured && <span className="chip">Featured</span>}
         </div>
+        {hasBackend && <section aria-label={`${project.name} live app status`} className="mt-4 rounded-xl border border-edge p-3 font-mono text-xs text-slate-400">
+          <h4 className="text-slate-300">Live app status</h4>
+          <p aria-live="polite" className="mt-2">{health?.status === "up" ? `Up · ~${health.response_ms} ms` : "Unknown"}</p>
+          <p className="mt-2 leading-relaxed">One health check per visit; cached up to 60s. Timing is measured from the portfolio server and may include a cold start.</p>
+        </section>}
         {project.duration && <p className="mt-2 font-mono text-xs uppercase tracking-widest text-slate-500">{project.duration}</p>}
         <p className="mt-4 text-sm leading-relaxed text-slate-300">{project.description}</p>
         <ul className="mt-4 flex flex-wrap gap-2" aria-label={`${project.name} technologies`}>

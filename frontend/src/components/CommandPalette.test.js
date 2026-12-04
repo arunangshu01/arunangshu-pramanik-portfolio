@@ -9,7 +9,7 @@ const info = {
 };
 
 const renderPalette = (props = {}) =>
-  render(<CommandPalette info={info} light={false} onToggleTheme={jest.fn()} {...props} />);
+  render(<CommandPalette info={info} light={false} onToggleTheme={vi.fn()} {...props} />);
 
 const openPalette = () => fireEvent.keyDown(document, { key: "k", metaKey: true });
 
@@ -26,7 +26,7 @@ test("opens with Cmd+K, filters commands, runs selection, closes with Escape", (
 });
 
 test("opens via navbar event and runs a command on click", () => {
-  const openSpy = jest.spyOn(window, "open").mockImplementation(() => null);
+  const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
   renderPalette();
   fireEvent(window, new Event("open-palette"));
   fireEvent.click(screen.getByRole("option", { name: /Open GitHub/ }).querySelector("button"));
@@ -35,7 +35,7 @@ test("opens via navbar event and runs a command on click", () => {
 });
 
 test("theme action delegates to the provided handler", () => {
-  const onToggleTheme = jest.fn();
+  const onToggleTheme = vi.fn();
   renderPalette({ onToggleTheme });
   openPalette();
   fireEvent.click(screen.getByRole("option", { name: /Switch to light mode/ }).querySelector("button"));
@@ -44,8 +44,8 @@ test("theme action delegates to the provided handler", () => {
 
 test("Escape closes only the topmost dialog and scroll stays locked underneath", () => {
   const project = { id: "demo", name: "Demo", case_study: { problem: "P.", approach: ["A."] } };
-  const onClose = jest.fn();
-  render(<><CaseStudy project={project} onClose={onClose} /><CommandPalette info={info} light={false} onToggleTheme={jest.fn()} /></>);
+  const onClose = vi.fn();
+  render(<><CaseStudy project={project} onClose={onClose} /><CommandPalette info={info} light={false} onToggleTheme={vi.fn()} /></>);
   openPalette();
   expect(screen.getAllByRole("dialog")).toHaveLength(2);
   fireEvent.keyDown(document, { key: "Escape" });
