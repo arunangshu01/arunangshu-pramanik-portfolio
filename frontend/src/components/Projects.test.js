@@ -3,11 +3,11 @@ import Projects from "./Projects";
 
 let intersect;
 beforeEach(() => {
-  global.fetch = jest.fn().mockResolvedValue({ ok: false });
-  window.IntersectionObserver = jest.fn((callback) => {
+  global.fetch = vi.fn().mockResolvedValue({ ok: false });
+  window.IntersectionObserver = vi.fn(function (callback) {
     return {
-      observe: jest.fn((element) => { if (element.tagName === "ARTICLE") intersect = callback; }),
-      unobserve: jest.fn(), disconnect: jest.fn(),
+      observe: vi.fn((element) => { if (element.tagName === "ARTICLE") intersect = callback; }),
+      unobserve: vi.fn(), disconnect: vi.fn(),
     };
   });
 });
@@ -22,7 +22,7 @@ const project = {
 const renderProject = (changes = {}) => render(<Projects state={{ data: [{ ...project, ...changes }], loading: false }} />);
 
 test("wakes once on visibility, hover and focus, even after remount", async () => {
-  global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ status: "up", response_ms: 123 }) });
+  global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: "up", response_ms: 123 }) });
   const view = renderProject({ id: "flowbench" });
   expect(global.fetch).not.toHaveBeenCalled();
   await act(async () => { intersect([{ isIntersecting: true }]); });
@@ -36,7 +36,7 @@ test("wakes once on visibility, hover and focus, even after remount", async () =
 });
 
 test("failed health stays unknown without a latency or retries", async () => {
-  global.fetch = jest.fn().mockRejectedValue(new Error("offline"));
+  global.fetch = vi.fn().mockRejectedValue(new Error("offline"));
   renderProject({ id: "doppel" });
   await act(async () => { fireEvent.mouseEnter(screen.getByRole("article")); });
   expect(screen.getByText("Unknown")).toBeInTheDocument();
@@ -46,7 +46,7 @@ test("failed health stays unknown without a latency or retries", async () => {
 });
 
 test("projects without a backend do not check health", () => {
-  global.fetch = jest.fn();
+  global.fetch = vi.fn();
   renderProject({ id: "static-site" });
   fireEvent.mouseEnter(screen.getByRole("article"));
   expect(global.fetch).not.toHaveBeenCalled();

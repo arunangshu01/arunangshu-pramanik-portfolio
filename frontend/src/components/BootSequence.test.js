@@ -3,8 +3,8 @@ import BootSequence from "./BootSequence";
 
 // Passthrough mock: real framer-motion exit animations never finish in jsdom,
 // which makes dismissal assertions timing-dependent.
-jest.mock("framer-motion", () => {
-  const React = require("react");
+vi.mock("framer-motion", async () => {
+  const React = await import("react");
   const strip = ({
     initial,
     animate,
@@ -26,13 +26,13 @@ jest.mock("framer-motion", () => {
   return { motion, AnimatePresence: ({ children }) => children };
 });
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
 
 test("shows backend wait status while the API is still loading", () => {
   render(<BootSequence ready={false} />);
   act(() => {
-    jest.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(3000);
   });
   expect(
     screen.getByText(/Establishing connection to backend/)
@@ -42,11 +42,11 @@ test("shows backend wait status while the API is still loading", () => {
 test("dismisses once ready after the minimum visible time", () => {
   const { rerender } = render(<BootSequence ready={false} />);
   act(() => {
-    jest.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(3000);
   });
   rerender(<BootSequence ready={true} />);
   act(() => {
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
   });
   expect(screen.queryByText(/J\.A\.R\.V\.I\.S\. OS/)).not.toBeInTheDocument();
 });
@@ -54,7 +54,7 @@ test("dismisses once ready after the minimum visible time", () => {
 test("dismisses after the cap even if the API never responds", () => {
   render(<BootSequence ready={false} />);
   act(() => {
-    jest.advanceTimersByTime(21000);
+    vi.advanceTimersByTime(21000);
   });
   expect(screen.queryByText(/J\.A\.R\.V\.I\.S\. OS/)).not.toBeInTheDocument();
 });

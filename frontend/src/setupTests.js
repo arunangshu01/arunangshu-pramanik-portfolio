@@ -13,7 +13,7 @@ global.IntersectionObserver = class {
 window.matchMedia =
   window.matchMedia ||
   (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-global.fetch = jest.fn(() => new Promise(() => {}));
+global.fetch = vi.fn(() => new Promise(() => {}));
 
 // @testing-library/react 13 triggers this deprecation on React 18.3; it's not
 // actionable from app code, so keep it out of the output.

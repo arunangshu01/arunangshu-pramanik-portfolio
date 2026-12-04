@@ -5,25 +5,25 @@ import CodingActivity from "./CodingActivity";
 import AskBot from "./AskBot";
 import Projects from "./Projects";
 
-jest.mock("../api", () => ({
-  ...jest.requireActual("../api"),
-  getGithubActivity: jest.fn(),
-  getLeetcodeStats: jest.fn(),
-  getAskStatus: jest.fn(),
-  askQuestion: jest.fn(),
-  trackEvent: jest.fn(),
+vi.mock("../api", async (importOriginal) => ({
+  ...await importOriginal(),
+  getGithubActivity: vi.fn(),
+  getLeetcodeStats: vi.fn(),
+  getAskStatus: vi.fn(),
+  askQuestion: vi.fn(),
+  trackEvent: vi.fn(),
   RESUME_VIEW_URL: "/api/resume/view",
   RESUME_DOWNLOAD_URL: "/api/resume/download",
 }));
 
-const api = require("../api");
+import * as api from "../api";
 
 const INFO = {
   name: "Arunangshu Pramanik",
   location: { city: "Bangalore", state: "Karnataka", country: "India" },
 };
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 test("hero shows the current project's now-status", () => {
   const projects = [

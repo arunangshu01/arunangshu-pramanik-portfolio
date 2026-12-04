@@ -10,7 +10,7 @@ Personal portfolio with a J.A.R.V.I.S.-themed React frontend and a FastAPI backe
 
 | Path | Purpose |
 | --- | --- |
-| `frontend/` | React 18, Create React App, Tailwind CSS, Framer Motion, react-icons |
+| `frontend/` | React 18, Vite, Vitest, Tailwind CSS, Framer Motion, react-icons |
 | `backend/` | Python 3.12, FastAPI, Pydantic, Uvicorn |
 | `backend/information/` | Portfolio JSON data |
 | `backend/assets/` | Resume PDF |
@@ -24,7 +24,7 @@ The frontend includes an animated boot sequence, skills grid, experience timelin
 
 ## Local setup
 
-Prerequisites: Python 3.12 and Node.js 22 with npm. Run commands from the repository root unless a `cd` is shown.
+Prerequisites: Python 3.12 and Node.js 22.12+ with npm. Run commands from the repository root unless a `cd` is shown.
 
 ### Backend
 
@@ -52,7 +52,9 @@ cp .env.example .env.development.local
 npm start
 ```
 
-Open `http://localhost:3000`. The development proxy forwards `/arunangshu_pramanik/*` to `API_PROXY_TARGET`, including resume PDF navigation. Restart the dev server after changing environment variables.
+Open `http://localhost:3000`. Vite keeps port 3000 (and fails rather than silently switching ports). The development proxy forwards `/arunangshu_pramanik/*` to `API_PROXY_TARGET`, including resume PDF navigation. Restart the dev server after changing environment variables.
+
+The frontend has migrated from Create React App to Vite. Rename any local `REACT_APP_API_BASE` and `REACT_APP_ENABLE_ANALYTICS` settings to `VITE_API_BASE` and `VITE_ENABLE_ANALYTICS`; old names are no longer read. `API_PROXY_TARGET` remains server-only and unchanged. The HTML entry is `frontend/index.html`; public assets retain their root-relative URLs. `npm run build` runs ESLint with zero warnings allowed, then writes production output to `frontend/build` with hashed bundles under `static/`, preserving Firebase Hosting paths and cache rules. To inspect that build locally, run `npm run preview` and open `http://localhost:4173` (the same local API proxy is available). `npm test` runs Vitest once; `npm run test:watch` starts watch mode; `npm run lint` runs linting separately. Tests disable Node's experimental Web Storage global when available so jsdom supplies browser storage on newer Node releases.
 
 ## Configuration
 
@@ -98,10 +100,10 @@ Open `http://localhost:3000`. The development proxy forwards `/arunangshu_praman
 | Variable | Purpose |
 | --- | --- |
 | `API_PROXY_TARGET` | Development-only backend origin, e.g. `http://localhost:8080` |
-| `REACT_APP_API_BASE` | `/arunangshu_pramanik/portfolio/v1` for local proxy and Firebase Hosting; a full URL is only needed for a separately hosted API |
-| `REACT_APP_ENABLE_ANALYTICS` | Optional `true`/`false` override; analytics defaults on for production builds, off for development |
+| `VITE_API_BASE` | `/arunangshu_pramanik/portfolio/v1` for local proxy and Firebase Hosting; a full URL is only needed for a separately hosted API |
+| `VITE_ENABLE_ANALYTICS` | Optional `true`/`false` override; analytics defaults on for production builds, off for development |
 
-`REACT_APP_*` variables are public build-time values, not secrets. Never put backend credentials or the analytics admin token in the frontend. Rebuild after changing production frontend variables.
+`VITE_*` variables are public build-time values, not secrets. Never put backend credentials or the analytics admin token in the frontend. Rebuild after changing production frontend variables.
 
 ## API overview
 
@@ -175,7 +177,7 @@ The footer displays **total views** and **viewing now (approx.)**. It refreshes 
 - Active sessions have sent a heartbeat in the last 90 seconds. Counts can lag due to polling, cold starts, and a 10-second backend aggregation cache. These are near-real-time estimates, not exact concurrent visitors or bot-proof statistics.
 - The new public endpoint only accepts UUIDs and returns `total_views` and `viewing_now`. Firestore records contain anonymous IDs and timestamps, not IP addresses, referrers, or private event metadata. Existing private analytics remains separate and admin-only.
 - Production uses Firestore transactions to atomically deduplicate page-load IDs and increment the permanent `portfolio_stats/views` aggregate. `portfolio_views` and `portfolio_sessions` have `expires_at` TTL policies for cleanup after 24 hours of inactivity; the aggregate has no TTL. Cleanup is asynchronous, and activity filtering does not depend on deletion timing. A page returning after more than 24 hours of inactivity can be counted again once its deduplication record expires.
-- Totals start fresh when this feature is deployed; previous in-memory event history cannot be recovered. Development uses an isolated, bounded memory store. `REACT_APP_ENABLE_ANALYTICS=false` fetches public stats without registering views or heartbeats; use `true` in `.env.development.local` to exercise local tracking.
+- Totals start fresh when this feature is deployed; previous in-memory event history cannot be recovered. Development uses an isolated, bounded memory store. `VITE_ENABLE_ANALYTICS=false` fetches public stats without registering views or heartbeats; use `true` in `.env.development.local` to exercise local tracking.
 - Heartbeats are limited to 10 requests/minute per IP using the existing process-local limiter design. This is best-effort protection, not a distributed abuse control; shared networks and multiple tabs can hit the limit.
 - Each heartbeat writes the session and view expiry records; a new page load also updates the total. Firestore reads/writes, TTL deletion, and Cloud Run requests can incur charges. Review billing if traffic grows; no zero-cost guarantee is made.
 
@@ -214,7 +216,7 @@ Frontend:
 ```sh
 cd frontend
 npm ci
-CI=true npm test -- --watchAll=false
+npm test
 CI=true npm run build
 ```
 
@@ -247,7 +249,7 @@ Setup status on 24 October 2026: required APIs, the `portfolio` Artifact Registr
 
 | File | Purpose |
 | --- | --- |
-| `firebase.json` | CRA output `frontend/build`, API rewrite before SPA fallback, cache/security headers |
+| `firebase.json` | Vite output `frontend/build`, API rewrite before SPA fallback, cache/security headers |
 | `backend/Dockerfile`, `backend/.dockerignore` | Non-root Python container; excludes local environment files and virtualenv |
 | `deploy/cloud-run.env.yaml` | Non-secret production settings |
 | `.github/workflows/deploy.yml` | Keyless GCP authentication, verification, image push, backend and frontend deployment |
@@ -287,7 +289,7 @@ The setup commands below are retained as a provisioning reference. Check the sta
 1. In Google Cloud Console, create a **new portfolio project** with an available project ID. Do not select `mahakal-ai-230925`.
 2. Link billing. In Billing → Budgets & alerts, create a project-scoped budget with email alerts. A budget is an alert, **not a spending cap**; free-tier eligibility and actual usage determine charges.
 3. In Firebase Console, choose **Add Firebase to an existing Google Cloud project**, select the new project, and finish setup. Google Analytics is optional and not needed for the app's own analytics.
-4. In Firebase Hosting, create the site ID **`arunangshu-pramanik-portfolio`**. If unavailable, choose another ID and update `firebase.json`, `deploy/cloud-run.env.yaml`, `frontend/public/index.html`, `frontend/public/robots.txt`, `frontend/public/sitemap.xml`, and the target URLs in this README before merging. No Firebase SDK/web app registration is needed for this static site.
+4. In Firebase Hosting, create the site ID **`arunangshu-pramanik-portfolio`**. If unavailable, choose another ID and update `firebase.json`, `deploy/cloud-run.env.yaml`, `frontend/index.html`, `frontend/public/robots.txt`, `frontend/public/sitemap.xml`, and the target URLs in this README before merging. No Firebase SDK/web app registration is needed for this static site.
 
 #### 2. Authenticate your terminal and set identifiers
 

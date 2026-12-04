@@ -2,17 +2,17 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import ApiPlayground, { ENDPOINTS } from "./ApiPlayground";
 import { highlightJson } from "../jsonHighlight";
 
-jest.mock("../api", () => ({
-  ...jest.requireActual("../api"),
-  rawGet: jest.fn(),
-  trackEvent: jest.fn(),
+vi.mock("../api", async (importOriginal) => ({
+  ...await importOriginal(),
+  rawGet: vi.fn(),
+  trackEvent: vi.fn(),
 }));
 
-const api = require("../api");
+import * as api from "../api";
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  global.fetch = jest.fn(() => Promise.resolve({ ok: false }));
+  vi.clearAllMocks();
+  global.fetch = vi.fn(() => Promise.resolve({ ok: false }));
 });
 
 const json = (body, status = 200) => ({
@@ -72,7 +72,7 @@ test("hides the terminal card until the npm package exists", async () => {
 });
 
 test("shows the terminal card once the npm package is published", async () => {
-  global.fetch = jest.fn(() => Promise.resolve({ ok: true }));
+  global.fetch = vi.fn(() => Promise.resolve({ ok: true }));
   render(<ApiPlayground />);
   expect(await screen.findByText(/npx arunangshu/)).toBeInTheDocument();
 });

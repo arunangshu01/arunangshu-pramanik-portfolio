@@ -2,12 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/reactor.svg" />
-    <link rel="alternate icon" href="%PUBLIC_URL%/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/reactor.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- API host from REACT_APP_API_BASE (set in Render). Unset in dev, where the
+    <!-- API host from VITE_API_BASE (set in Render). Unset in dev, where the
          literal resolves to this origin and the hint is a no-op. -->
-    <link rel="preconnect" href="%REACT_APP_API_BASE%" crossorigin />
+    <link rel="preconnect" href="%VITE_API_BASE%" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -47,8 +47,8 @@
       content="7+ years architecting data & cloud solutions across Azure and GCP - pipelines, SaaS products, and AI-powered tooling."
     />
     <meta name="twitter:image" content="https://arunangshupramanik.com/og-image.png" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/profile.jpg" />
-    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <link rel="apple-touch-icon" href="/profile.jpg" />
+    <link rel="manifest" href="/manifest.json" />
     <title>Arunangshu Pramanik - Portfolio</title>
     <script type="application/ld+json">
       {
@@ -79,6 +79,7 @@
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
+    <script type="module" src="/src/index.js"></script>
     <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"9bcb3dd22f70463aa1e1b6af586f4ecb"}'></script>
   </body>
 </html>

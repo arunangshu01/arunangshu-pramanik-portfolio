@@ -79,10 +79,10 @@ jobs:
         working-directory: frontend
         env:
           CI: true
-          REACT_APP_API_BASE: /arunangshu_pramanik/portfolio/v1
+          VITE_API_BASE: /arunangshu_pramanik/portfolio/v1
         run: |
           npm ci
-          npm test -- --watchAll=false
+          npm test
           npm run build
       - name: Install Firebase CLI
         run: npm install --global firebase-tools@15.34.0

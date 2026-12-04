@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # CRA: non-interactive test runner, and ESLint warnings fail the build.
+      # Non-interactive tests; the build runs ESLint with zero warnings allowed.
       CI: true
     defaults:
       run:
@@ -55,7 +55,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Run tests
-        run: npm test -- --watchAll=false
+        run: npm test
       - name: Build
         run: npm run build
 

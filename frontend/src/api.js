@@ -1,7 +1,7 @@
 // In dev, requests go through src/setupProxy.js (target from API_PROXY_TARGET),
-// avoiding CORS. In prod set REACT_APP_API_BASE.
+// avoiding CORS. In prod set VITE_API_BASE.
 export const API_BASE =
-  process.env.REACT_APP_API_BASE ??
+  import.meta.env.VITE_API_BASE ??
   "/arunangshu_pramanik/portfolio/v1";
 
 // Absolute API origin + prefix, for display (e.g. "copy as curl").
@@ -210,10 +210,10 @@ export async function sendContactEmail({ name, email, message }) {
 // POST /analytics/track takes JSON (unlike /send_email). Fire-and-forget: never
 // blocks or breaks the UI. Resume and contact events are tracked server-side.
 // On in production builds and off in dev by default, so local work doesn't pollute
-// the numbers. REACT_APP_ENABLE_ANALYTICS=true/false overrides either way.
-export const ANALYTICS_ENABLED = process.env.REACT_APP_ENABLE_ANALYTICS
-  ? process.env.REACT_APP_ENABLE_ANALYTICS === "true"
-  : process.env.NODE_ENV === "production";
+// the numbers. VITE_ENABLE_ANALYTICS=true/false overrides either way.
+export const ANALYTICS_ENABLED = import.meta.env.VITE_ENABLE_ANALYTICS
+  ? import.meta.env.VITE_ENABLE_ANALYTICS === "true"
+  : import.meta.env.PROD;
 const trackedOnce = new Set();
 
 export function trackEvent(event, metadata) {
