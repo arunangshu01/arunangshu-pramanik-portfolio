@@ -3,7 +3,7 @@
     "id": "ask-the-multiverse",
     "name": "Ask the Multiverse - cited Marvel multiverse Q&A",
     "duration": "November 2026 - Present",
-    "description": "Ask the Multiverse: ask anything about the multiverse. Every answer cites its sources. An unofficial, fan-made explorer and Q&A bot over a knowledge graph built from the Marvel Database and MCU Wiki (Fandom, CC BY-SA) and Wikidata (CC0). An LLM (Groq gpt-oss-120b, Gemini fallback, rule-based planner without keys) turns a question into a typed graph query or a guarded read-only DuckDB SELECT; the answer is built only from the returned rows, shows the query it ran, and links to the exact wiki pages and revisions used. Built with FastAPI, DuckDB and React. Fan-made project. Not affiliated with or endorsed by Marvel or Disney.",
+    "description": "Ask the Multiverse: ask anything about the multiverse. Every answer cites its sources. An unofficial, fan-made explorer and Q&A bot over a knowledge graph built from the Marvel Database and MCU Wiki (Fandom, CC BY-SA) and Wikidata (CC0), spanning comics, film and television, animation, games and prose. An LLM (Groq gpt-oss-120b, Gemini fallback, rule-based planner without keys) turns a question into a typed graph query or a guarded read-only DuckDB SELECT; the answer is built only from the returned rows, shows the query it ran, and links to the exact wiki pages and revisions used. Built with FastAPI, DuckDB and React. Fan-made project. Not affiliated with or endorsed by Marvel or Disney.",
     "technologies": ["Python", "FastAPI", "DuckDB", "React", "Vite", "Groq", "Gemini", "Cloud Run", "Firebase Hosting", "Cloud Storage", "GitHub Actions"],
     "live_url": "https://multiverse.arunangshupramanik.com/",
     "github_url": "https://github.com/arunangshu01/ask-the-multiverse",
@@ -11,7 +11,7 @@
       "Grounded answers: every answer is built only from query rows and cites the wiki pages and revisions it used; if the data can't answer, it says so.",
       "LLM to typed tools or guarded SQL: 18 typed query tools, plus model-written SQL that must be a single read-only SELECT on whitelisted tables, capped at 200 rows and 3 seconds.",
       "Evaluation set: 80 questions with expected plans and answer facts, scoring 100% plan and answer accuracy with both the rule planner and the LLM planner.",
-      "\"Who fought whom\" from story roles: opposite sides of the same story (antagonist vs. featured or supporting), never mentions or visions, across 985k appearances.",
+      "\"Who fought whom\" from story roles: opposite sides of the same story (antagonist vs. featured or supporting), never mentions or visions, across 986k appearances.",
       "Honest data pipeline: polite MediaWiki API ingest (1 request/s, cached, resumable), infobox-based classification, quality checks that block publishing, and a Coverage page listing every rejected or unlinked page.",
       "Production: Firebase Hosting + Cloud Run (scale to zero) + GCS snapshots, keyless Workload Identity Federation, approval-gated deploys, and a weekly data sync that publishes only when every check passes."
     ],
@@ -35,11 +35,11 @@
         {"title": "\"Who fought whom\" from story roles", "detail": "Fights come from characters on opposite sides of the same story (antagonist vs. featured or supporting), never from mentions or visions."}
       ],
       "challenges": [
-        "Resolving names across 5,531 realities, dimensions and realms and 8,030 variant groups.",
-        "Deriving opponents from story roles across 985,849 story appearances without counting mentions or visions.",
+        "Resolving names across 5,552 realities, dimensions and realms and 8,032 variant groups.",
+        "Deriving opponents from story roles across 985,990 story appearances without counting mentions or visions.",
         "Ingesting the wiki APIs politely (1 request/s, cached, resumable) while listing every rejected or unlinked page on a Coverage page."
       ],
-      "outcome": "A live explorer at multiverse.arunangshupramanik.com. The latest sync holds 5,531 realities, dimensions and realms, 106,838 characters (with origin, powers, deaths), 12,142 teams, 387 events, 77,880 stories, 985,849 story appearances with roles, 169,249 sourced relationships, 8,030 variant groups, and an MCU timeline with 6 phases and all 71 titles linked. The 80-question evaluation set scores 100% plan and answer accuracy with both the rule planner and the LLM planner. Fan-made project. Not affiliated with or endorsed by Marvel or Disney."
+      "outcome": "A live explorer at multiverse.arunangshupramanik.com. The latest sync holds 5,552 realities, dimensions and realms, 106,924 characters (with origin, powers, deaths), 4,725 creators, 12,158 teams, 387 events, 77,909 stories, 985,990 story appearances with roles, 169,397 sourced relationships, 8,032 variant groups, and an MCU timeline with 6 phases and all 71 titles linked. The 80-question evaluation set scores 100% plan and answer accuracy with both the rule planner and the LLM planner. Fan-made project. Not affiliated with or endorsed by Marvel or Disney."
     }
   },
   {
@@ -51,7 +51,7 @@
     "live_url": "https://flowbench.arunangshupramanik.com/",
     "github_url": "https://github.com/arunangshu01/flowbench",
     "highlights": [
-      "Typed pipeline builder: every validator and transform has a schema-aware editor with field pickers limited to the fields that exist at that stage.",
+      "Typed pipeline builder: 16 whitelisted validators and transforms, each with a schema-aware editor and field pickers limited to the fields that exist at that stage.",
       "Static planning before execution: the planner propagates the schema through each stage and reports errors and warnings; the API refuses to run a pipeline that has errors.",
       "Real, bounded execution: rows stream lazily through stage iterators with exact, conserved counts (in = out + rejected + filtered) and per-stage timing.",
       "Stage-level inspection: sampled input, output, and rejected records, a per-field profile over all rows, and schema in vs. out for every node.",
@@ -128,12 +128,14 @@
     "id": "mahakal",
     "name": "M.A.H.A.K.A.L.",
     "duration": "October 2026 - Present",
-    "description": "M.A.H.A.K.A.L.: Modular Agentic Hub for Automation, Knowledge & Adaptive Logic. A personal voice AI assistant built with FastAPI and React, powered by Groq (GPT-OSS 120B + Whisper) with Gemini fallback, plus Edge TTS.",
+    "description": "M.A.H.A.K.A.L.: Modular Agentic Hub for Automation, Knowledge & Adaptive Logic. A personal voice AI assistant built with FastAPI and React, powered by Groq (GPT-OSS 120B + Whisper) with Gemini fallback, plus Edge TTS and image attachments answered by Gemini vision.",
     "technologies": ["Python", "FastAPI", "Groq", "Whisper", "Gemini", "Edge TTS", "React", "Vite", "Firestore", "Cloud Run", "Firebase Hosting", "Docker"],
     "live_url": "https://mahakal.arunangshupramanik.com/",
     "github_url": "https://github.com/arunangshu01/mahakal",
     "highlights": [
       "Voice and text conversations with streamed responses, Whisper speech recognition, and Edge TTS playback.",
+      "Image attachments in chat: visitors can attach an image (up to 5 MB) to a question, answered through Gemini vision.",
+      "Toggleable sci-fi HUD and a wake word that listens for \"Hey Mahakal\" in supported browsers.",
       "Automatic Gemini fallback when the primary Groq provider fails or reaches its rate limit.",
       "Google sign-in with guest-to-user conversation migration, persistent Firestore history, and long-term memory.",
       "Tool calling for weather, time, Wikipedia lookup, and remembering or forgetting user preferences.",
