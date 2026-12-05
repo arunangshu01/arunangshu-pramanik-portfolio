@@ -51,7 +51,7 @@
     "live_url": "https://flowbench.arunangshupramanik.com/",
     "github_url": "https://github.com/arunangshu01/flowbench",
     "highlights": [
-      "Typed pipeline builder: every validator and transform has a schema-aware editor with field pickers limited to the fields that exist at that stage.",
+      "Typed pipeline builder: 16 whitelisted validators and transforms, each with a schema-aware editor and field pickers limited to the fields that exist at that stage.",
       "Static planning before execution: the planner propagates the schema through each stage and reports errors and warnings; the API refuses to run a pipeline that has errors.",
       "Real, bounded execution: rows stream lazily through stage iterators with exact, conserved counts (in = out + rejected + filtered) and per-stage timing.",
       "Stage-level inspection: sampled input, output, and rejected records, a per-field profile over all rows, and schema in vs. out for every node.",
