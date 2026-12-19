@@ -25,7 +25,7 @@ def test_projects_endpoint_serves_newest_first(client, api_base):
     assert newest["status"] == "live" and newest["featured"] is True and newest["current"] is True
     assert newest["image"] == "/ask-the-multiverse-preview.png"
     assert newest["preview_enabled"] is True
-    assert len(newest["highlights"]) == 6
+    assert len(newest["highlights"]) == 7
     disclaimer = "Fan-made project. Not affiliated with or endorsed by Marvel or Disney."
     assert disclaimer in newest["description"] and disclaimer in newest["case_study"]["outcome"]
     assert newest["case_study"]["problem"] and newest["case_study"]["approach"]
